@@ -69,7 +69,6 @@ export const SOURCES_PAR_DEFAUT: SourceParDefaut[] = [
   { nom: "Artnet News", url_flux: "https://news.artnet.com/feed", portee: "monde", langue: "en", filtrer: false },
   { nom: "ARTnews", url_flux: "https://www.artnews.com/feed/", portee: "monde", langue: "en", filtrer: false },
   { nom: "The Art Newspaper", url_flux: "https://www.theartnewspaper.com/rss.xml", portee: "monde", langue: "en", filtrer: false },
-  { nom: "Artsy", url_flux: "https://www.artsy.net/rss/news", portee: "monde", langue: "en", filtrer: false },
   { nom: "Artforum", url_flux: "https://www.artforum.com/feed/", portee: "monde", langue: "en", filtrer: false },
   { nom: "Colossal", url_flux: "https://www.thisiscolossal.com/feed/", portee: "monde", langue: "en", filtrer: false },
   { nom: "Designboom", url_flux: "https://www.designboom.com/art/feed/", portee: "monde", langue: "en", filtrer: false },
@@ -79,3 +78,8 @@ export const SOURCES_PAR_DEFAUT: SourceParDefaut[] = [
 // Flux abandonnés : le site refuse d'être lu par nos serveurs (HTTP 403), on ne
 // contourne pas. Diptyk, constaté le 30/11/2026.
 export const SOURCES_REFUSEES = ["https://www.diptykmag.com/feed/"];
+
+// Flux mis en pause : le site refuse notre serveur (HTTP 403) mais ses articles
+// restent publiés, et l'administration peut le réactiver. Artsy, depuis Francfort,
+// le 30/11/2026.
+export const SOURCES_EN_PAUSE = ["https://www.artsy.net/rss/news"];

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import mysql from "mysql2/promise";
-import { SOURCES_PAR_DEFAUT, SOURCES_REFUSEES } from "./actualites-sources";
+import { SOURCES_EN_PAUSE, SOURCES_PAR_DEFAUT, SOURCES_REFUSEES } from "./actualites-sources";
 import { ARTICLES_REDACTION, CLES_OBSOLETES, empreinteRedaction } from "./actualites-redaction";
 import { ARTICLES_DECOUVERTES } from "./actualites-decouvertes";
 import { ARTICLES_ENQUETES } from "./actualites-enquetes";
@@ -345,6 +345,15 @@ async function migrerActualites(): Promise<void> {
       "DELETE FROM sources_actualites WHERE url_flux = ? AND nb_articles = 0 AND derniere_erreur = 'HTTP 403'",
       [url],
     );
+  }
+
+  // Mise en pause faite une seule fois : une réactivation par l'administration tient.
+  for (const url of SOURCES_EN_PAUSE) {
+    const cle = createHash("sha1").update(`pause:${url}`).digest("hex");
+    marqueurs.push(cle);
+    if (await dejaVu(cle)) continue;
+    await pool.query("UPDATE sources_actualites SET actif = 0 WHERE url_flux = ?", [url]);
+    await marquer(cle);
   }
 
   // Comptes sociaux de départ (posés une fois ; l'administration les gère ensuite).
