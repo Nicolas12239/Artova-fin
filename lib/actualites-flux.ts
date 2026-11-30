@@ -9,6 +9,9 @@ export interface EntreeFlux {
   date: Date | null;
   extrait: string;
   image: string | null;
+  // Vrai quand le flux n'annonce que de petites images : la couverture de la page
+  // de l'article passe alors devant.
+  vignette?: boolean;
 }
 
 // ─── Téléchargement ──────────────────────────────────────────────────────────
@@ -238,8 +241,20 @@ export function urlImageValide(brut: string | null | undefined, base?: string): 
   }
 }
 
+// Largeur annoncée par le flux pour une image, 0 si inconnue.
+const largeurDe = (noeud: Noeud) => Number(attribut(noeud, "width")) || 0;
+
+function seulementDesVignettes(item: Record<string, unknown>): boolean {
+  const largeurs = liste(item["media:content"] as Noeud[]).map(largeurDe).filter(Boolean);
+  return largeurs.length > 0 && Math.max(...largeurs) < 600;
+}
+
 function imageDe(item: Record<string, unknown>, html: string): string | null {
-  const medias = [...liste(item["media:content"] as Noeud[]), ...liste(item["media:thumbnail"] as Noeud[])];
+  // Plusieurs tailles proposées : la plus large d'abord.
+  const medias = [
+    ...[...liste(item["media:content"] as Noeud[])].sort((a, b) => largeurDe(b) - largeurDe(a)),
+    ...liste(item["media:thumbnail"] as Noeud[]),
+  ];
   for (const m of medias) {
     const type = attribut(m, "type");
     if (type && !type.startsWith("image/")) continue;
@@ -274,12 +289,15 @@ export function lireFlux(xml: string): EntreeFlux[] {
     const dateBrute = texteDe(brut.pubDate ?? brut.published ?? brut.updated ?? brut["dc:date"]);
     const date = dateBrute ? new Date(dateBrute) : null;
 
+    const extrait = tronquer(nettoyerHtml(texteDe(brut.description ?? brut.summary ?? brut.content ?? html)), 700);
     entrees.push({
       titre,
       lien,
       date: date && !Number.isNaN(date.getTime()) ? date : null,
-      extrait: tronquer(nettoyerHtml(texteDe(brut.description ?? brut.summary ?? brut.content ?? html)), 700),
+      // Certains flux écrivent « null » quand ils n'ont pas de résumé.
+      extrait: /^(null|undefined)$/i.test(extrait) ? "" : extrait,
       image: imageDe(brut, html),
+      vignette: seulementDesVignettes(brut),
     });
   }
   return entrees;

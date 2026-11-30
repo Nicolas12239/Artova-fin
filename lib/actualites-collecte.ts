@@ -303,7 +303,9 @@ export async function collecterActualites({
     const fiche = fiches.get(candidat.cle);
     const { entree, source } = candidat;
     const page = pages.get(candidat.cle);
-    const couverture = entree.image ?? page?.couverture ?? page?.images[0] ?? null;
+    // Une vignette du flux serait floue en couverture : celle de la page passe devant.
+    const couverture =
+      (entree.vignette ? page?.couverture : null) ?? entree.image ?? page?.couverture ?? page?.images[0] ?? null;
     if (fiche) {
       traites.push(candidat.empreinte);
       if (!fiche.pertinent || fiche.importance < IMPORTANCE_MIN) {

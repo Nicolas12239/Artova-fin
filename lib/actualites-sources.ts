@@ -28,7 +28,8 @@ export const SOURCES_SOCIALES_PAR_DEFAUT: {
   { plateforme: "instagram_hashtag", identifiant: "togoart", nom: "#togoart", portee: "togo", filtrer: true },
 ];
 
-// Flux RSS publics, vérifiés le 25/11/2026. Un flux RSS est publié par le média
+// Flux RSS publics, vérifiés le 25/11/2026 (Diptyk, Africanah et The Art Newspaper
+// France ajoutés le 30/11/2026). Un flux RSS est publié par le média
 // pour être repris : on en garde le titre, un résumé court et le lien vers
 // l'article d'origine, toujours cité. Instagram et TikTok n'offrent pas de flux
 // public (connexion obligatoire, conditions d'utilisation) : ils sont couverts
@@ -56,6 +57,8 @@ export const SOURCES_PAR_DEFAUT: SourceParDefaut[] = [
   { nom: "Le Clik", url_flux: "https://leclik.tg/feed/", portee: "togo", langue: "fr", filtrer: true },
   { nom: "L'émissaire", url_flux: "https://lemissaire.tg/category/culture/feed/", portee: "togo", langue: "fr", filtrer: true },
   // Afrique
+  { nom: "Diptyk", url_flux: "https://www.diptykmag.com/feed/", portee: "afrique", langue: "fr", filtrer: false },
+  { nom: "Africanah", url_flux: "https://africanah.org/feed/", portee: "afrique", langue: "en", filtrer: false },
   { nom: "ART AFRICA", url_flux: "https://www.artafricamagazine.org/feed/", portee: "afrique", langue: "en", filtrer: false },
   { nom: "Africa Blooming", url_flux: "https://africablooming.com/feed/", portee: "afrique", langue: "en", filtrer: true },
   { nom: "Africanews", url_flux: "https://www.africanews.com/feed/rss", portee: "afrique", langue: "en", filtrer: true },
@@ -63,6 +66,7 @@ export const SOURCES_PAR_DEFAUT: SourceParDefaut[] = [
   { nom: "Connaissance des Arts", url_flux: "https://www.connaissancedesarts.com/feed/", portee: "monde", langue: "fr", filtrer: false },
   { nom: "Beaux Arts", url_flux: "https://www.beauxarts.com/feed/", portee: "monde", langue: "fr", filtrer: false },
   { nom: "Le Journal des Arts", url_flux: "https://www.lejournaldesarts.fr/rss.xml", portee: "monde", langue: "fr", filtrer: false },
+  { nom: "The Art Newspaper France", url_flux: "https://www.artnewspaper.fr/rss.xml", portee: "monde", langue: "fr", filtrer: false },
   { nom: "Artnet News", url_flux: "https://news.artnet.com/feed", portee: "monde", langue: "en", filtrer: false },
   { nom: "ARTnews", url_flux: "https://www.artnews.com/feed/", portee: "monde", langue: "en", filtrer: false },
   { nom: "The Art Newspaper", url_flux: "https://www.theartnewspaper.com/rss.xml", portee: "monde", langue: "en", filtrer: false },
