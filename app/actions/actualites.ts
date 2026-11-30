@@ -16,6 +16,7 @@ import { enqueterActualite } from "@/lib/actualites-recherche";
 import { collecterReseaux, importerLien } from "@/lib/actualites-social";
 import { identifiantChaine } from "@/lib/actualites-social-lecture";
 import { lirePersonnes } from "@/lib/actualites-commun";
+import { ecrireMotsCles, extraireMotsCles } from "@/lib/actualites-motscles";
 
 export type EtatActualite = { erreur?: string; succes?: string } | null;
 
@@ -341,12 +342,14 @@ export async function publierManuellement(
     d.evenement_debut || null, d.evenement_fin || null, d.lieu ? nettoyerHtml(d.lieu) : null,
     lignesVideos.join("\n") || null, d.artiste_slug || null,
     lignesImages.join("\n") || null, d.credit_image ? nettoyerHtml(d.credit_image) : null, personnesJson, traductionsJson,
+    // Mots retenus, recalculés à chaque enregistrement.
+    ecrireMotsCles(extraireMotsCles([d.titre, d.resume, d.contenu ?? "", d.lieu ?? ""].join("\n"))) ?? "",
   ];
 
   if (d.id) {
     await execute(
       `UPDATE actualites SET titre=?, resume=?, contenu=?, url_source=?, source_nom=?, portee=?, categorie=?,
-       a_la_une=?, evenement_debut=?, evenement_fin=?, lieu=?, videos=?, artiste_slug=?, images=?, credit_image=?, personnes=?, traductions=? ${image ? ", image_url=?" : ""} WHERE id=?`,
+       a_la_une=?, evenement_debut=?, evenement_fin=?, lieu=?, videos=?, artiste_slug=?, images=?, credit_image=?, personnes=?, traductions=?, mots_cles=? ${image ? ", image_url=?" : ""} WHERE id=?`,
       image ? [...valeurs, image, d.id] : [...valeurs, d.id],
     );
     await poserTags(d.id, personnesJson);
@@ -357,8 +360,9 @@ export async function publierManuellement(
   const cree = await execute(
     `INSERT INTO actualites
      (empreinte, titre, resume, contenu, url_source, source_nom, portee, categorie, importance, a_la_une,
-      evenement_debut, evenement_fin, lieu, videos, artiste_slug, images, credit_image, personnes, traductions, image_url, origine)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 8, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manuel')`,
+      evenement_debut, evenement_fin, lieu, videos, artiste_slug, images, credit_image, personnes, traductions, mots_cles,
+      image_url, origine)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 8, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manuel')`,
     [createHash("sha1").update(`manuel:${randomUUID()}`).digest("hex"), ...valeurs, image],
   );
   if (personnesJson && cree.insertId) await poserTags(Number(cree.insertId), personnesJson);

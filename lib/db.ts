@@ -26,8 +26,7 @@ const pool = mysql.createPool({
   charset: "utf8mb4_unicode_ci",
 });
 
-// Migrations idempotentes appliquées une seule fois par processus, au premier
-// accès à la base : les migrations sont exécutées au premier accès SQL.
+// Migrations idempotentes, vérifiées au premier accès à la base.
 async function colonneExiste(table: string, colonne: string): Promise<boolean> {
   const [rows] = await pool.execute(
     `SELECT 1 FROM information_schema.COLUMNS
@@ -37,7 +36,8 @@ async function colonneExiste(table: string, colonne: string): Promise<boolean> {
   return (rows as unknown[]).length > 0;
 }
 
-async function migrer(): Promise<void> {
+// Vrai quand tout a été appliqué.
+async function migrer(): Promise<boolean> {
   await pool.query(
     "ALTER TABLE utilisateurs MODIFY role ENUM('client','artiste','admin') NOT NULL DEFAULT 'client'",
   );
@@ -146,7 +146,9 @@ async function migrer(): Promise<void> {
     await migrerActualites();
   } catch (erreur) {
     console.error("[ArTova] Migration des actualités :", erreur);
+    return false;
   }
+  return true;
 }
 
 // Identifiant d'un tag : « A. Sika » devient « a-sika », comme sa page d'artiste.
@@ -441,17 +443,38 @@ async function migrerActualites(): Promise<void> {
 
 let migration: Promise<void> | null = null;
 
-// Mesure du démarrage dans le journal du serveur : distance à la base et durée.
+// Les migrations (plus de cent requêtes) ne sont rejouées qu'une fois par mise en
+// ligne : les démarrages suivants le constatent en une seule requête. Sans
+// identifiant de mise en ligne (poste de développement), elles sont toujours rejouées.
+const VERSION = process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_URL;
+
+async function dejaAJour(): Promise<boolean> {
+  if (!VERSION) return false;
+  try {
+    const [rows] = await pool.query("SELECT 1 FROM migrations_appliquees WHERE version = ? LIMIT 1", [VERSION]);
+    return (rows as unknown[]).length > 0;
+  } catch {
+    return false; // table pas encore créée
+  }
+}
+
+async function noterAJour(): Promise<void> {
+  if (!VERSION) return;
+  await pool.query(`CREATE TABLE IF NOT EXISTS migrations_appliquees (
+    version VARCHAR(100) NOT NULL,
+    appliquee_le TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (version)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+  await pool.query("INSERT IGNORE INTO migrations_appliquees (version) VALUES (?)", [VERSION]);
+}
+
 async function preparer(): Promise<void> {
   const debut = Date.now();
-  await pool.query("SELECT 1");
-  const connexion = Date.now() - debut;
-  await pool.query("SELECT 1");
-  const allerRetour = Date.now() - debut - connexion;
-  await migrer();
-  const region = (process.env.TIDB_HOST ?? "locale").split(".").slice(1).join(".") || "locale";
+  const aJour = await dejaAJour();
+  // Une migration incomplète n'est pas notée : elle sera reprise au prochain démarrage.
+  if (!aJour && (await migrer())) await noterAJour();
   console.info(
-    `[ArTova] Base prête en ${Date.now() - debut} ms (connexion ${connexion} ms, aller-retour ${allerRetour} ms, serveur ${process.env.VERCEL_REGION ?? "local"}, base ${region}).`,
+    `[ArTova] Base prête en ${Date.now() - debut} ms (${aJour ? "déjà à jour" : "migrations appliquées"}, serveur ${process.env.VERCEL_REGION ?? "local"}).`,
   );
 }
 

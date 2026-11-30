@@ -24,6 +24,11 @@ Configurez aussi `AUTH_SECRET` et l'URL de production du site dans `SITE_URL`.
 Ne copiez jamais de secret dans le dépôt, dans une commande enregistrée ou dans
 un message.
 
+Le serveur tourne à Francfort (`"regions": ["fra1"]` dans `vercel.json`), à côté
+de la base TiDB (`eu-central-1`). Si la base change de région, changez aussi
+celle-ci : chaque requête paie la distance. Les migrations de `lib/db.ts` sont
+appliquées une fois par mise en ligne, au premier accès à la base.
+
 Pour recevoir les notifications ntfy en production, ajoutez `NTFY_TOPIC` aux
 variables d'environnement du projet Vercel (au minimum pour l'environnement
 Production). Utilisez exactement le même canal dans l'application ntfy sur votre
