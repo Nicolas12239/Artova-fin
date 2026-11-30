@@ -389,7 +389,7 @@ export async function collecterActualites({
   await execute(
     "UPDATE sources_actualites s SET nb_articles = (SELECT COUNT(*) FROM actualites a WHERE a.source_id = s.id)",
   );
-  await execute("DELETE FROM actualites_vues WHERE vu_le < ?", [new Date(maintenant - 90 * 86_400_000)]);
+  await execute("DELETE FROM actualites_vues WHERE vu_le < ? AND permanent = 0", [new Date(maintenant - 90 * 86_400_000)]);
 
   rapport.duree_ms = Date.now() - debut;
   return rapport;

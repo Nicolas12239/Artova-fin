@@ -237,6 +237,12 @@ async function migrerActualites(): Promise<void> {
      vu_le TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
      PRIMARY KEY (empreinte)`,
   );
+  // `permanent` : marqueur d'un élément de départ posé une fois (source, compte,
+  // article de la rédaction). La collecte ne l'efface pas, pour qu'une suppression
+  // faite dans l'administration reste définitive.
+  if (!(await colonneExiste("actualites_vues", "permanent"))) {
+    await pool.query("ALTER TABLE actualites_vues ADD COLUMN permanent TINYINT(1) NOT NULL DEFAULT 0");
+  }
   // Une ligne par personne citée dans une actualité : alimente les pages « tag »
   // (tous les articles sur un artiste) et l'index des artistes cités.
   await table(
@@ -316,10 +322,13 @@ async function migrerActualites(): Promise<void> {
   const marquer = (empreinte: string) =>
     pool.query("INSERT IGNORE INTO actualites_vues (empreinte) VALUES (?)", [empreinte]);
 
+  const marqueurs: string[] = [];
+
   // Sources de départ : chaque source n'est posée qu'une fois. Une source retirée
   // depuis l'administration ne revient donc pas.
   for (const s of SOURCES_PAR_DEFAUT) {
     const cle = createHash("sha1").update(`source:${s.url_flux}`).digest("hex");
+    marqueurs.push(cle);
     if (await dejaVu(cle)) continue;
     await pool.query(
       "INSERT IGNORE INTO sources_actualites (nom, url_flux, portee, langue, filtrer) VALUES (?, ?, ?, ?, ?)",
@@ -339,6 +348,7 @@ async function migrerActualites(): Promise<void> {
   // Comptes sociaux de départ (posés une fois ; l'administration les gère ensuite).
   for (const s of SOURCES_SOCIALES_PAR_DEFAUT) {
     const cle = createHash("sha1").update(`social:${s.plateforme}:${s.identifiant}`).digest("hex");
+    marqueurs.push(cle);
     if (await dejaVu(cle)) continue;
     await pool.query(
       "INSERT IGNORE INTO sources_sociales (plateforme, identifiant, nom, portee, filtrer) VALUES (?, ?, ?, ?, ?)",
@@ -353,6 +363,7 @@ async function migrerActualites(): Promise<void> {
   // réécrite : c'est la seule façon de remplacer une modification de l'admin.
   for (const cle of CLES_OBSOLETES) {
     const empreinte = createHash("sha1").update(`redaction:${cle}`).digest("hex");
+    marqueurs.push(empreinte);
     const [anciens] = await pool.query("SELECT id FROM actualites WHERE empreinte = ? AND origine = 'manuel'", [empreinte]);
     for (const { id } of anciens as { id: number }[]) {
       await pool.query("DELETE FROM actualites_likes WHERE actualite_id = ?", [id]);
@@ -364,6 +375,7 @@ async function migrerActualites(): Promise<void> {
 
   for (const a of [...ARTICLES_REDACTION, ...ARTICLES_ENQUETES, ...ARTICLES_DECOUVERTES]) {
     const empreinte = empreinteRedaction(a);
+    marqueurs.push(empreinte);
     const champs = [
       a.titre, a.resume, a.contenu ?? null, a.url_source ?? null, a.source_nom, a.image_url ?? null,
       a.portee, a.categorie, a.importance, a.a_la_une ? 1 : 0, new Date(a.publie_le),
@@ -400,6 +412,21 @@ async function migrerActualites(): Promise<void> {
     if (idInsere > 0) await poserTagsInterne(idInsere, a.personnes ? JSON.stringify(a.personnes) : null);
     await marquer(empreinte);
   }
+
+  // Tous les marqueurs de départ deviennent permanents, les anciens compris.
+  await pool.query(
+    `INSERT INTO actualites_vues (empreinte, permanent) VALUES ${marqueurs.map(() => "(?, 1)").join(",")}
+     ON DUPLICATE KEY UPDATE permanent = 1`,
+    marqueurs,
+  );
+
+  // Vignettes de 140 px importées de The Art Newspaper avant le 30/11/2026 : la
+  // même image, en grand.
+  await pool.query("UPDATE actualites SET image_url = REPLACE(image_url, ?, ?) WHERE image_url LIKE ?", [
+    "?w=140",
+    "?w=1200&fit=max&auto=format",
+    "https://cdn.sanity.io/images/%?w=140",
+  ]);
 
   // Mots retenus des articles qui n'en ont pas encore (par paquets, au démarrage).
   const [sansMots] = await pool.query(
