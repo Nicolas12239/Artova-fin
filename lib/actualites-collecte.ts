@@ -17,7 +17,7 @@ import {
 import { enrichir, ErreurIAFatale, iaDisponible, type FicheIA, type PublicationBrute } from "./actualites-ia";
 import type { Categorie } from "./actualites-commun";
 import { ecrireMotsCles, extraireMotsCles } from "./actualites-motscles";
-import type { Portee } from "./actualites-sources";
+import { DELAIS_PARTICULIERS, type Portee } from "./actualites-sources";
 
 export interface SourceActualite {
   id: number;
@@ -155,7 +155,8 @@ export async function collecterActualites({
   const lectures = await Promise.all(
     sources.map(async (source) => {
       try {
-        const entrees = lireFlux(await telecharger(source.url_flux, { delaiMs: 10_000 }));
+        const delaiMs = DELAIS_PARTICULIERS[source.url_flux] ?? 10_000;
+        const entrees = lireFlux(await telecharger(source.url_flux, { delaiMs }));
         await execute(
           "UPDATE sources_actualites SET derniere_collecte = ?, derniere_erreur = NULL WHERE id = ?",
           [new Date(), source.id],
@@ -231,7 +232,9 @@ export async function collecterActualites({
   // 2b. Lecture de la page de chaque article : texte, photos et vidéos.
   const pages = new Map<number, PageArticle>();
   await enParallele(aTraiter, 8, async (c) => {
-    if (Date.now() - debut > budgetMs - 30_000) return;
+    // L'échéance laisse passer un flux lent (25 s au plus) sans priver les autres
+    // sources de leurs photos ; une page prend 6 s au plus.
+    if (Date.now() - debut > budgetMs - 22_000) return;
     const page = await lirePageArticle(c.entree.lien);
     if (page) pages.set(c.cle, page);
   });

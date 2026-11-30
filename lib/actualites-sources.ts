@@ -37,7 +37,7 @@ export const SOURCES_SOCIALES_PAR_DEFAUT: {
 export const SOURCES_PAR_DEFAUT: SourceParDefaut[] = [
   // Togo
   { nom: "Icilome", url_flux: "https://www.icilome.com/rss", portee: "togo", langue: "fr", filtrer: true },
-  { nom: "Togo-Presse", url_flux: "https://togopresse.tg/feed", portee: "togo", langue: "fr", filtrer: true },
+  { nom: "Togo-Presse", url_flux: "https://togopresse.tg/feed/", portee: "togo", langue: "fr", filtrer: true },
   { nom: "24 Heure Info", url_flux: "https://www.24heureinfo.com/feed", portee: "togo", langue: "fr", filtrer: true },
   { nom: "Togocultures", url_flux: "https://www.togocultures.com/feed", portee: "togo", langue: "fr", filtrer: true },
   { nom: "La Cinquième", url_flux: "https://www.lacinquieme.tg/feed/", portee: "togo", langue: "fr", filtrer: true },
@@ -83,3 +83,14 @@ export const SOURCES_REFUSEES = ["https://www.diptykmag.com/feed/"];
 // restent publiés, et l'administration peut le réactiver. Artsy, depuis Francfort,
 // le 30/11/2026.
 export const SOURCES_EN_PAUSE = ["https://www.artsy.net/rss/news"];
+
+// Adresses de flux qui ont changé : la source déjà en place suit la nouvelle.
+export const SOURCES_DEPLACEES = [
+  // Sans la barre finale, une redirection ajoutait 15 à 22 s (30/11/2026).
+  { avant: "https://togopresse.tg/feed", apres: "https://togopresse.tg/feed/" },
+];
+
+// Sites lents : délai de réponse accordé au lieu des 10 s habituelles. La collecte
+// attend tous les flux avant de lire les pages d'articles : au-delà de 25 s, revoir
+// ses échéances (lib/actualites-collecte.ts).
+export const DELAIS_PARTICULIERS: Record<string, number> = { "https://togopresse.tg/feed/": 25_000 };

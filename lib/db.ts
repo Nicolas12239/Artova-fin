@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import mysql from "mysql2/promise";
-import { SOURCES_EN_PAUSE, SOURCES_PAR_DEFAUT, SOURCES_REFUSEES } from "./actualites-sources";
+import { SOURCES_DEPLACEES, SOURCES_EN_PAUSE, SOURCES_PAR_DEFAUT, SOURCES_REFUSEES } from "./actualites-sources";
 import { ARTICLES_REDACTION, CLES_OBSOLETES, empreinteRedaction } from "./actualites-redaction";
 import { ARTICLES_DECOUVERTES } from "./actualites-decouvertes";
 import { ARTICLES_ENQUETES } from "./actualites-enquetes";
@@ -326,10 +326,19 @@ async function migrerActualites(): Promise<void> {
 
   const marqueurs: string[] = [];
 
+  // Flux dont l'adresse a changé : la source déjà posée est mise à jour, et son
+  // marqueur reporté pour qu'une source supprimée ne revienne pas sous la nouvelle.
+  const empreinteSource = (url: string) => createHash("sha1").update(`source:${url}`).digest("hex");
+  for (const { avant, apres } of SOURCES_DEPLACEES) {
+    if (!(await dejaVu(empreinteSource(avant)))) continue;
+    await pool.query("UPDATE IGNORE sources_actualites SET url_flux = ? WHERE url_flux = ?", [apres, avant]);
+    await marquer(empreinteSource(apres));
+  }
+
   // Sources de départ : chaque source n'est posée qu'une fois. Une source retirée
   // depuis l'administration ne revient donc pas.
   for (const s of SOURCES_PAR_DEFAUT) {
-    const cle = createHash("sha1").update(`source:${s.url_flux}`).digest("hex");
+    const cle = empreinteSource(s.url_flux);
     marqueurs.push(cle);
     if (await dejaVu(cle)) continue;
     await pool.query(
