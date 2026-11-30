@@ -163,6 +163,7 @@ export async function collecterActualites({
         return { source, entrees };
       } catch (erreur) {
         const texte = message(erreur);
+        console.warn(`[ArTova] Source en erreur : ${source.nom} : ${texte}`);
         rapport.erreurs.push({ source: source.nom, message: texte });
         await execute("UPDATE sources_actualites SET derniere_collecte = ?, derniere_erreur = ? WHERE id = ?", [
           new Date(), texte, source.id,
