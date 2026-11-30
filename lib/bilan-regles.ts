@@ -30,8 +30,15 @@ const court = (titre: string) => (titre.length > 70 ? `${titre.slice(0, 68)}…`
 const liste = (noms: string[], max = 3) =>
   `${noms.slice(0, max).map((n) => `« ${court(n)} »`).join(", ")}${noms.length > max ? ` et ${noms.length - max} autre(s)` : ""}`;
 
-// Formules qui deviennent fausses avec le temps.
-const RELATIF = /\b(ce (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|soir|week-?end)|demain|aujourd'hui|cette semaine)\b/;
+// Formules qui deviennent fausses avec le temps (cherchées dans le texte normalisé,
+// où les traits d'union sont devenus des espaces).
+const RELATIF = /\b(ce (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|soir|week ?end)|demain|aujourd'hui|cette semaine)\b/;
+
+// Les mots d'un titre ou d'une citation entre guillemets ne datent pas le texte.
+function horsCitations(texte: string): string {
+  const reste = texte.replace(/«[^«»]*»|“[^“”]*”/g, " ");
+  return reste === texte ? texte : horsCitations(reste);
+}
 
 export function redigerBilan(d: DonneesBilan): { titre: string; message: string; points: number } {
   const jour = (decalage: number) => new Date(d.maintenant.getTime() + decalage * 86_400_000).toISOString().slice(0, 10);
@@ -53,7 +60,7 @@ export function redigerBilan(d: DonneesBilan): { titre: string; message: string;
     if (a.origine !== "manuel" || a.categorie === "decouverte") return false;
     const ancien = d.maintenant.getTime() - new Date(a.publie_le).getTime() > 2 * 86_400_000;
     const passe = Boolean(a.evenement_debut) && (fin(a) as string) < aujourdhui;
-    return (ancien || passe) && RELATIF.test(normaliser(`${a.titre} ${a.resume} ${a.contenu ?? ""}`));
+    return (ancien || passe) && [a.titre, a.resume, a.contenu ?? ""].some((t) => RELATIF.test(normaliser(horsCitations(t))));
   });
   if (perimes.length > 0) points.push(`Texte à actualiser (formule comme « ce vendredi ») : ${liste(perimes.map((a) => a.titre))}.`);
   if (d.imagesCassees.length > 0) points.push(`${d.imagesCassees.length} image(s) cassée(s) : ${liste(d.imagesCassees)}.`);

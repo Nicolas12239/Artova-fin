@@ -19,13 +19,11 @@ export function getSiteUrl(): string | null {
   return `${/^https?:\/\//i.test(valeur) ? "" : "https://"}${valeur}`.replace(/\/+$/, "");
 }
 
+// Un en-tête HTTP n'accepte sûrement que l'ASCII : un titre accentué est transmis
+// encodé (RFC 2047), et ntfy le décode.
 function titrePourEntete(titre: string): string {
-  const titreAscii = titre
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^\x20-\x7e]/g, "")
-    .trim();
-  return titreAscii || "ArTova";
+  const propre = titre.replace(/[\u0000-\u001f\u007f]+/g, " ").trim() || "ArTova";
+  return /^[\x20-\x7e]+$/.test(propre) ? propre : `=?UTF-8?B?${Buffer.from(propre, "utf-8").toString("base64")}?=`;
 }
 
 export interface Notification {
