@@ -441,9 +441,23 @@ async function migrerActualites(): Promise<void> {
 
 let migration: Promise<void> | null = null;
 
+// Mesure du démarrage dans le journal du serveur : distance à la base et durée.
+async function preparer(): Promise<void> {
+  const debut = Date.now();
+  await pool.query("SELECT 1");
+  const connexion = Date.now() - debut;
+  await pool.query("SELECT 1");
+  const allerRetour = Date.now() - debut - connexion;
+  await migrer();
+  const region = (process.env.TIDB_HOST ?? "locale").split(".").slice(1).join(".") || "locale";
+  console.info(
+    `[ArTova] Base prête en ${Date.now() - debut} ms (connexion ${connexion} ms, aller-retour ${allerRetour} ms, serveur ${process.env.VERCEL_REGION ?? "local"}, base ${region}).`,
+  );
+}
+
 function pret(): Promise<void> {
   if (!migration) {
-    migration = migrer().catch((erreur) => {
+    migration = preparer().catch((erreur) => {
       migration = null;
       throw erreur;
     });
