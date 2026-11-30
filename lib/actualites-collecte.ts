@@ -154,6 +154,7 @@ export async function collecterActualites({
   // 1. Lecture des flux, tous en même temps.
   const lectures = await Promise.all(
     sources.map(async (source) => {
+      const lancee = Date.now();
       try {
         const delaiMs = DELAIS_PARTICULIERS[source.url_flux] ?? 10_000;
         const entrees = lireFlux(await telecharger(source.url_flux, { delaiMs }));
@@ -164,7 +165,8 @@ export async function collecterActualites({
         return { source, entrees };
       } catch (erreur) {
         const texte = message(erreur);
-        console.warn(`[ArTova] Source en erreur : ${source.nom} : ${texte}`);
+        const attente = Math.round((Date.now() - lancee) / 1000);
+        console.warn(`[ArTova] Source en erreur : ${source.nom} : ${texte} (après ${attente} s)`);
         rapport.erreurs.push({ source: source.nom, message: texte });
         await execute("UPDATE sources_actualites SET derniere_collecte = ?, derniere_erreur = ? WHERE id = ?", [
           new Date(), texte, source.id,
