@@ -28,8 +28,8 @@ export const SOURCES_SOCIALES_PAR_DEFAUT: {
   { plateforme: "instagram_hashtag", identifiant: "togoart", nom: "#togoart", portee: "togo", filtrer: true },
 ];
 
-// Flux RSS publics, vérifiés le 25/11/2026 (Diptyk, Africanah et The Art Newspaper
-// France ajoutés le 30/11/2026). Un flux RSS est publié par le média
+// Flux RSS publics, vérifiés le 25/11/2026 (Africanah et The Art Newspaper France
+// ajoutés le 30/11/2026). Un flux RSS est publié par le média
 // pour être repris : on en garde le titre, un résumé court et le lien vers
 // l'article d'origine, toujours cité. Instagram et TikTok n'offrent pas de flux
 // public (connexion obligatoire, conditions d'utilisation) : ils sont couverts
@@ -57,7 +57,6 @@ export const SOURCES_PAR_DEFAUT: SourceParDefaut[] = [
   { nom: "Le Clik", url_flux: "https://leclik.tg/feed/", portee: "togo", langue: "fr", filtrer: true },
   { nom: "L'émissaire", url_flux: "https://lemissaire.tg/category/culture/feed/", portee: "togo", langue: "fr", filtrer: true },
   // Afrique
-  { nom: "Diptyk", url_flux: "https://www.diptykmag.com/feed/", portee: "afrique", langue: "fr", filtrer: false },
   { nom: "Africanah", url_flux: "https://africanah.org/feed/", portee: "afrique", langue: "en", filtrer: false },
   { nom: "ART AFRICA", url_flux: "https://www.artafricamagazine.org/feed/", portee: "afrique", langue: "en", filtrer: false },
   { nom: "Africa Blooming", url_flux: "https://africablooming.com/feed/", portee: "afrique", langue: "en", filtrer: true },
@@ -76,3 +75,7 @@ export const SOURCES_PAR_DEFAUT: SourceParDefaut[] = [
   { nom: "Designboom", url_flux: "https://www.designboom.com/art/feed/", portee: "monde", langue: "en", filtrer: false },
   { nom: "Artdaily", url_flux: "https://www.artdaily.com/rss.asp", portee: "monde", langue: "en", filtrer: false },
 ];
+
+// Flux abandonnés : le site refuse d'être lu par nos serveurs (HTTP 403), on ne
+// contourne pas. Diptyk, constaté le 30/11/2026.
+export const SOURCES_REFUSEES = ["https://www.diptykmag.com/feed/"];

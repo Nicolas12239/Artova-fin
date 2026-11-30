@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import mysql from "mysql2/promise";
-import { SOURCES_PAR_DEFAUT } from "./actualites-sources";
+import { SOURCES_PAR_DEFAUT, SOURCES_REFUSEES } from "./actualites-sources";
 import { ARTICLES_REDACTION, CLES_OBSOLETES, empreinteRedaction } from "./actualites-redaction";
 import { ARTICLES_DECOUVERTES } from "./actualites-decouvertes";
 import { ARTICLES_ENQUETES } from "./actualites-enquetes";
@@ -326,6 +326,14 @@ async function migrerActualites(): Promise<void> {
       [s.nom, s.url_flux, s.portee, s.langue, s.filtrer ? 1 : 0],
     );
     await marquer(cle);
+  }
+
+  // Source de départ abandonnée : retirée tant qu'elle n'a rien livré et reste refusée.
+  for (const url of SOURCES_REFUSEES) {
+    await pool.query(
+      "DELETE FROM sources_actualites WHERE url_flux = ? AND nb_articles = 0 AND derniere_erreur = 'HTTP 403'",
+      [url],
+    );
   }
 
   // Comptes sociaux de départ (posés une fois ; l'administration les gère ensuite).
