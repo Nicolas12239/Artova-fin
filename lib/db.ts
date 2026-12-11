@@ -520,3 +520,27 @@ export async function execute(
   const [result] = await pool.execute(sql, params);
   return result as mysql.ResultSetHeader;
 }
+
+export type Executer = typeof execute;
+
+// Écritures liées (compte, page, œuvre…) : tout est enregistré ou rien. Si une
+// étape échoue, ou si le serveur s'arrête en route, la base revient à l'état
+// d'avant et la personne peut simplement réessayer.
+export async function transaction<T>(travail: (executer: Executer) => Promise<T>): Promise<T> {
+  await pret();
+  const connexion = await pool.getConnection();
+  try {
+    await connexion.beginTransaction();
+    const resultat = await travail(async (sql, params = []) => {
+      const [r] = await connexion.execute(sql, params);
+      return r as mysql.ResultSetHeader;
+    });
+    await connexion.commit();
+    return resultat;
+  } catch (erreur) {
+    await connexion.rollback().catch(() => {});
+    throw erreur;
+  } finally {
+    connexion.release();
+  }
+}

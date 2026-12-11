@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { getArtistePourUtilisateur } from "@/lib/artistes";
 import { FormInscription } from "@/components/FormAuth";
 import { FormInscriptionArtiste } from "@/components/FormEspaceArtiste";
 import { Monogramme } from "@/components/Logo";
@@ -76,7 +77,10 @@ export default async function PageInscription({
   const firebase = configFirebase();
 
   if (profil === "artiste") {
-    if (utilisateur?.role === "artiste") redirect("/espace-artiste");
+    // Un compte artiste sans page (inscription interrompue) la termine ici.
+    if (utilisateur?.role === "artiste" && (await getArtistePourUtilisateur(utilisateur.id))) {
+      redirect("/espace-artiste");
+    }
     if (utilisateur?.role === "admin") redirect("/admin/artistes");
     // Avec Firebase, l'accès (Google, Apple, e-mail) se crée d'abord ; la page
     // d'artiste se remplit ensuite, une fois connecté.

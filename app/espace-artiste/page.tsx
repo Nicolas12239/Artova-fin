@@ -47,7 +47,8 @@ export default async function PageEspaceArtiste({
   if (!utilisateur) redirect("/connexion?next=/espace-artiste");
   if (utilisateur.role !== "artiste") redirect("/");
   const artiste = await getArtistePourUtilisateur(utilisateur.id);
-  if (!artiste) redirect("/");
+  // Compte artiste sans page : il la termine depuis l'inscription.
+  if (!artiste) redirect("/inscription?profil=artiste");
 
   const params = await searchParams;
   const ongletOeuvres = params.onglet === "oeuvres";

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { execute, query } from "./db";
+import { execute, query, type Executer } from "./db";
 import {
   genreDocument,
   LONGUEUR_MAX,
@@ -83,19 +83,25 @@ export async function documentsArtiste(artisteId: number): Promise<DocumentArtis
 
 // Applique le formulaire : retraits demandés, nouveaux fichiers (un seul par
 // rubrique) et choix « public » des fichiers conservés.
-export async function enregistrerDocuments(artisteId: number, formData: FormData, nouveaux: DocumentPret[]): Promise<void> {
+// `executer` : celui d'une transaction en cours (inscription), sinon la base.
+export async function enregistrerDocuments(
+  artisteId: number,
+  formData: FormData,
+  nouveaux: DocumentPret[],
+  executer: Executer = execute,
+): Promise<void> {
   for (const rubrique of RUBRIQUES_DOCUMENT) {
     const nouveau = nouveaux.find((d) => d.rubrique === rubrique);
     if (nouveau || formData.get(`retirer_doc_${rubrique}`) === "1") {
-      await execute("DELETE FROM documents_artistes WHERE artiste_id = ? AND rubrique = ?", [artisteId, rubrique]);
+      await executer("DELETE FROM documents_artistes WHERE artiste_id = ? AND rubrique = ?", [artisteId, rubrique]);
     }
     if (nouveau) {
-      await execute(
+      await executer(
         "INSERT INTO documents_artistes (id, artiste_id, rubrique, nom, type, taille, public, donnees, texte) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [randomUUID().replaceAll("-", ""), artisteId, rubrique, nouveau.nom, nouveau.type, nouveau.donnees.length, nouveau.public ? 1 : 0, nouveau.donnees, nouveau.texte],
       );
     } else {
-      await execute("UPDATE documents_artistes SET public = ? WHERE artiste_id = ? AND rubrique = ?", [
+      await executer("UPDATE documents_artistes SET public = ? WHERE artiste_id = ? AND rubrique = ?", [
         formData.get(`doc_${rubrique}_public`) === "1" ? 1 : 0,
         artisteId,
         rubrique,

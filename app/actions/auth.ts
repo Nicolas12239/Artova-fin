@@ -3,7 +3,7 @@
 import { enregistrerDocuments, lireDocumentsJoints } from "@/lib/documents-serveur";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { execute, query } from "@/lib/db";
+import { execute, query, transaction } from "@/lib/db";
 import {
   closeSession,
   getCurrentUser,
@@ -12,7 +12,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { estSousLimite } from "@/lib/rate-limit";
-import { slugUnique } from "@/lib/artistes";
+import { getArtistePourUtilisateur, slugUnique } from "@/lib/artistes";
 import {
   schemaConnexion,
   schemaInscription,
@@ -129,8 +129,13 @@ export async function inscrireArtiste(
   // Déjà connecté (Google, Apple ou lien e-mail) : le compte existant devient
   // un compte artiste. Sinon, le formulaire contient aussi email et mot de passe.
   const courant = await getCurrentUser();
-  if (courant && courant.role !== "client") {
+  if (courant?.role === "admin") {
     return { erreur: "Ce compte ne peut pas créer de page d'artiste." };
+  }
+  // Un compte artiste sans page (inscription interrompue avant la transaction)
+  // peut la terminer ; celui qui en a déjà une la retrouve dans son espace.
+  if (courant?.role === "artiste" && (await getArtistePourUtilisateur(courant.id))) {
+    return { erreur: "Vous avez déjà une page d'artiste : retrouvez-la dans votre espace artiste." };
   }
   let compte: { email: string; telephone: string; motDePasse: string | null };
   if (courant) {
@@ -236,43 +241,66 @@ export async function inscrireArtiste(
 
   const p = page.data;
   const o = oeuvre.data;
+  const slug = await slugUnique(p.nom);
+  const motDePasseHash = courant ? null : hashPassword(compte.motDePasse ?? "");
+  // Compte, page, première œuvre et documents : tout ou rien. Avant, une erreur
+  // en route laissait un compte artiste sans page, que ni l'inscription ni
+  // l'espace artiste n'acceptaient plus.
   let utilisateurId: number;
-  if (courant) {
-    await execute("UPDATE utilisateurs SET role = 'artiste', telephone = ? WHERE id = ?", [
-      compte.telephone,
-      courant.id,
-    ]);
-    utilisateurId = courant.id;
-  } else {
-    const utilisateur = await execute(
-      "INSERT INTO utilisateurs (nom, email, mot_de_passe_hash, telephone, role) VALUES (?, ?, ?, ?, 'artiste')",
-      [p.nom, email, hashPassword(compte.motDePasse ?? ""), compte.telephone],
-    );
-    utilisateurId = Number(utilisateur.insertId);
+  try {
+    utilisateurId = await transaction(async (executer) => {
+      let id: number;
+      if (courant) {
+        await executer("UPDATE utilisateurs SET role = 'artiste', telephone = ? WHERE id = ?", [
+          compte.telephone,
+          courant.id,
+        ]);
+        id = courant.id;
+      } else {
+        const utilisateur = await executer(
+          "INSERT INTO utilisateurs (nom, email, mot_de_passe_hash, telephone, role) VALUES (?, ?, ?, ?, 'artiste')",
+          [p.nom, email, motDePasseHash, compte.telephone],
+        );
+        id = Number(utilisateur.insertId);
+      }
+      const artiste = await executer(
+        `INSERT INTO artistes (slug, nom, discipline, ville, histoire, note_univers, theme_primaire,
+         theme_accent, theme_fond, motif, portrait_url, banniere_url, annee_debut, formation,
+         techniques, expositions, utilisateur_id, statut, commission_acceptee_le)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'en_attente', NOW())`,
+        [
+          slug, p.nom, p.discipline, p.ville || null, p.histoire,
+          p.note_univers || null, p.theme_primaire, p.theme_accent, p.theme_fond, p.motif,
+          portrait, banniere, p.annee_debut || null, p.formation || null, p.techniques || null,
+          p.expositions || null, id,
+        ],
+      );
+      const artisteId = Number(artiste.insertId);
+      await executer(
+        `INSERT INTO oeuvres (artiste_id, titre, type, prix_fcfa, annee, dimensions, technique,
+         description, image_url, oeuvre_maitre, statut)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'disponible')`,
+        [
+          artisteId, o.titre, o.type, o.prix_fcfa, o.annee || null,
+          o.dimensions || null, o.technique || null, o.description, image,
+        ],
+      );
+      await enregistrerDocuments(artisteId, formData, joints.documents, executer);
+      return id;
+    });
+  } catch (erreur) {
+    console.error("[ArTova] Inscription artiste annulée, rien n'a été enregistré :", erreur);
+    const doublon = (erreur as { code?: string }).code === "ER_DUP_ENTRY";
+    const message = String((erreur as { message?: string }).message ?? "");
+    if (doublon && message.includes("email")) {
+      return { erreur: "Un compte existe déjà avec cette adresse email : connectez-vous d'abord." };
+    }
+    return {
+      erreur: doublon
+        ? "Votre page n'a pas pu être créée (envoi en double ?). Rien n'a été enregistré : réessayez."
+        : "Votre page n'a pas pu être créée et rien n'a été enregistré. Votre saisie est conservée : réessayez dans un instant.",
+    };
   }
-  const artiste = await execute(
-    `INSERT INTO artistes (slug, nom, discipline, ville, histoire, note_univers, theme_primaire,
-     theme_accent, theme_fond, motif, portrait_url, banniere_url, annee_debut, formation,
-     techniques, expositions, utilisateur_id, statut, commission_acceptee_le)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'en_attente', NOW())`,
-    [
-      await slugUnique(p.nom), p.nom, p.discipline, p.ville || null, p.histoire,
-      p.note_univers || null, p.theme_primaire, p.theme_accent, p.theme_fond, p.motif,
-      portrait, banniere, p.annee_debut || null, p.formation || null, p.techniques || null,
-      p.expositions || null, utilisateurId,
-    ],
-  );
-  await execute(
-    `INSERT INTO oeuvres (artiste_id, titre, type, prix_fcfa, annee, dimensions, technique,
-     description, image_url, oeuvre_maitre, statut)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'disponible')`,
-    [
-      Number(artiste.insertId), o.titre, o.type, o.prix_fcfa, o.annee || null,
-      o.dimensions || null, o.technique || null, o.description, image,
-    ],
-  );
-
-  await enregistrerDocuments(Number(artiste.insertId), formData, joints.documents);
 
   // Notification push et alerte e-mail à l'équipe pour valider vite la page.
   sendNouvelArtistePush({
