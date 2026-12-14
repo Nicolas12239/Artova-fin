@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE_URL}/`, lastModified: maintenant, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/art-togolais`, lastModified: maintenant, changeFrequency: "weekly", priority: 0.95 },
+    { url: `${SITE_URL}/promotion-art-togolais`, lastModified: maintenant, changeFrequency: "weekly", priority: 0.95 },
     ...["peintres", "sculpteurs", "plasticiens"].map((d) => ({
       url: `${SITE_URL}/art-togolais/${d}`,
       lastModified: maintenant,

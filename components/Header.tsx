@@ -163,8 +163,8 @@ export function Footer() {
         <div className="sm:col-span-2 md:col-span-1">
           <LogoComplet className="h-9 w-auto" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-gris">
-            Le mouvement qui fait vivre l'art togolais : toiles et sculptures
-            d'artistes peintres, plasticiens et sculpteurs du Togo.
+            Le mouvement qui fait vivre et promeut l&apos;art togolais : toiles et
+            sculptures d&apos;artistes peintres, plasticiens et sculpteurs du Togo.
           </p>
         </div>
         <nav aria-label="Navigation pied de page" className="text-sm">
@@ -174,6 +174,7 @@ export function Footer() {
           <ul className="mt-4 space-y-2 text-encre/80">
             <li><Link className="hover:underline" href="/artistes">Nos artistes</Link></li>
             <li><Link className="hover:underline" href="/art-togolais">L&apos;art togolais</Link></li>
+            <li><Link className="hover:underline" href="/promotion-art-togolais">Promotion de l&apos;art togolais</Link></li>
             <li><Link className="hover:underline" href="/art-togolais/peintres">Peintres togolais</Link></li>
             <li><Link className="hover:underline" href="/art-togolais/sculpteurs">Sculpteurs togolais</Link></li>
             <li><Link className="hover:underline" href="/art-togolais/plasticiens">Plasticiens togolais</Link></li>

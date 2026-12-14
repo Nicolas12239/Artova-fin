@@ -30,12 +30,12 @@ const inter = Inter({
 });
 
 const DESCRIPTION =
-  "ArTova, la plateforme de l'art togolais : découvrez les peintres, plasticiens et sculpteurs du Togo, leurs histoires et leurs œuvres originales, des toiles et des sculptures à commander depuis Lomé.";
+  "ArTova, la plateforme de promotion de l'art togolais : découvrez les peintres, plasticiens et sculpteurs du Togo, leurs histoires et leurs œuvres originales, à commander depuis Lomé.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "ArTova | Art togolais : peintres, plasticiens et sculpteurs du Togo",
+    default: "ArTova | Art togolais : promotion des artistes du Togo",
     template: "%s | ArTova",
   },
   description: DESCRIPTION,
@@ -43,6 +43,11 @@ export const metadata: Metadata = {
   keywords: [
     "ArTova",
     "art togolais",
+    "promotion de l'art",
+    "promotion de l'art togolais",
+    "promouvoir l'art togolais",
+    "promotion des artistes togolais",
+    "visibilité des artistes africains",
     "artistes togolais",
     "peintre togolais",
     "sculpteur togolais",
@@ -85,9 +90,12 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 },
   },
-  ...(process.env.GOOGLE_SITE_VERIFICATION
-    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
-    : {}),
+  // Codes fournis par Google Search Console et Bing Webmaster Tools (variables
+  // d'environnement Vercel) : prouvent que le site nous appartient.
+  verification: {
+    ...(process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : {}),
+    ...(process.env.BING_SITE_VERIFICATION ? { other: { "msvalidate.01": process.env.BING_SITE_VERIFICATION } } : {}),
+  },
 };
 
 export const viewport: Viewport = {

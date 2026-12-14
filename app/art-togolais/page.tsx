@@ -52,6 +52,10 @@ const QUESTIONS = [
     r: "La rubrique Actu art d'ArTova publie chaque jour l'actualité de l'art au Togo, en Afrique et dans le monde, avec un agenda des expositions, vernissages et rencontres à Lomé.",
   },
   {
+    q: "Qui fait la promotion de l'art togolais ?",
+    r: "Musées, galeries, centres culturels et médias y contribuent. ArTova en a fait sa mission : une page pour chaque artiste, l'actualité et l'agenda de l'art à Lomé, un relais sur les réseaux sociaux et la vente des œuvres, pour que les artistes du Togo soient vus et vivent de leur art.",
+  },
+  {
     q: "Je suis artiste : comment présenter mes œuvres sur ArTova ?",
     r: "Il suffit de créer un compte artiste, de renseigner son parcours, d'ajouter un portrait et une première œuvre et d'accepter la commission d'ArTova. La page est ensuite validée par l'équipe avant publication.",
   },
@@ -120,6 +124,14 @@ export default async function PageArtTogolais() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href="/promotion-art-togolais"
+                className="border border-encre px-4 py-2 font-condense text-base font-semibold uppercase tracking-[0.06em] transition-colors hover:bg-encre hover:text-craie"
+              >
+                Promotion de l&apos;art togolais
+              </Link>
+            </li>
             <li>
               <Link
                 href="/actualites/agenda"

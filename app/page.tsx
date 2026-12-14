@@ -67,11 +67,19 @@ export default async function Accueil() {
         logo: `${site}/icon.png`,
         email: CONTACT.email,
         description:
-          "Plateforme de l'art togolais : peintres, plasticiens et sculpteurs du Togo, leurs histoires et leurs œuvres.",
+          "Plateforme de promotion de l'art togolais : peintres, plasticiens et sculpteurs du Togo, leurs histoires et leurs œuvres.",
         address: { "@type": "PostalAddress", addressLocality: "Lomé", addressCountry: "TG" },
         sameAs: [CONTACT.tiktok, CONTACT.instagram],
         areaServed: { "@type": "Country", name: "Togo" },
-        knowsAbout: ["art togolais", "peinture", "sculpture", "arts plastiques", "art contemporain africain"],
+        knowsAbout: [
+          "art togolais",
+          "promotion de l'art",
+          "promotion des artistes togolais",
+          "peinture",
+          "sculpture",
+          "arts plastiques",
+          "art contemporain africain",
+        ],
         slogan: "La référence de l'art togolais",
       },
       {
@@ -286,6 +294,14 @@ export default async function Accueil() {
             couleurs, ses matières et sa meilleure œuvre en grand format.
             Chaque commande transmise met directement l’artiste et le
             collectionneur en relation.
+          </p>
+          <p className="mt-4 max-w-2xl text-[15px] leading-7 text-encre/80">
+            Pages d’artistes, actualité et agenda de l’art à Lomé, réseaux
+            sociaux et vente d’œuvres :{" "}
+            <Link href="/promotion-art-togolais" className="underline underline-offset-4 hover:text-terracotta">
+              ArTova fait la promotion de l’art togolais
+            </Link>{" "}
+            pour que les artistes du Togo soient vus, et vivent de leur art.
           </p>
           <Link
             href="/artistes"
