@@ -156,140 +156,433 @@ html {
     flex: 0 0 auto;
   }
 
-  /* ─── L'équipe : polyptyque d'aplats (components/Equipe.tsx) ───────────────
-     Ni cadre ni carte : chaque portrait se dissout dans un aplat de sa propre
-     couleur, prélevée sur le bord de la photo, là où se fait le fondu. Les
-     quatre aplats, posés bord à bord, se lisent comme un seul tableau. */
-  .champ-equipe {
+  /* ─── L'équipe : défilement automatique (components/DefileEquipe.tsx) ──────
+     Une scène par membre, du responsable aux autres. Exception assumée aux
+     durées courtes du site : c'est un moment de présentation, les entrées
+     durent de 0,6 à 1,6 s. Seuls transform et opacity s'animent ; pour qui
+     demande moins de mouvement, les membres se succèdent sans mouvement.
+     --d : instant où la scène bascule, caché par le rideau (0 à la première
+     entrée, qui se fait sans rideau). */
+  .defile-equipe {
+    --d: 0.55s;
+    --ease-doux: cubic-bezier(0.16, 1, 0.3, 1);
+    --accent-equipe: color-mix(in oklab, var(--color-terracotta) 72%, white);
     position: relative;
     isolation: isolate;
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    margin: 0;
     overflow: hidden;
+    height: calc(100svh - 4rem);
+    min-height: 37rem;
+    max-height: 56rem;
+    background: var(--color-encre);
+    color: var(--color-craie);
+    touch-action: pan-y;
   }
-  /* Grain de papier sur l'aplat seulement : il passe sous la photo et ne se
-     voit que là où elle s'efface. */
-  .champ-equipe::before {
+  .defile-equipe[data-ouverture] {
+    --d: 0s;
+  }
+  /* Grain de papier sur toute la scène, sous les commandes. */
+  .defile-equipe::after {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: -1;
+    z-index: 2;
+    pointer-events: none;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
     background-size: 180px;
-    opacity: 0.09;
+    opacity: 0.08;
+  }
+
+  .scenes-equipe,
+  .scene-equipe,
+  .fond-equipe {
+    position: absolute;
+    inset: 0;
+  }
+  .scene-equipe {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 0s linear var(--d),
+      visibility 0s linear var(--d);
+  }
+  .scene-equipe[data-actif] {
+    visibility: visible;
+    opacity: 1;
+  }
+  /* Vignettage, et bas assombri pour le rail. */
+  .fond-equipe::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to top, rgb(0 0 0 / 0.4), transparent 30%),
+      radial-gradient(140% 100% at 60% 40%, transparent 58%, rgb(0 0 0 / 0.35) 100%);
+  }
+
+  /* Le nom en très grand, en filigrane, qui glisse derrière le portrait. */
+  .bandeau-equipe {
+    position: absolute;
+    left: 0;
+    top: 58%;
+    font-family: var(--font-display);
+    font-size: clamp(7rem, 36vw, 20rem);
+    line-height: 1;
+    white-space: nowrap;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(251 250 244 / 0.22);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, -50%, 0);
+    transition: opacity 0s var(--d);
+  }
+  .bandeau-equipe__piste {
+    display: flex;
+    width: max-content;
+  }
+  .bandeau-equipe__piste > span {
+    padding-right: 0.25em;
+  }
+
+  .portrait-equipe {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 5.75rem;
+    height: 60%;
+    overflow: hidden;
+    -webkit-mask-image:
+      linear-gradient(to top, transparent 0%, #000 40%),
+      linear-gradient(to bottom, transparent 0%, #000 10%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to top, transparent 0%, #000 40%),
+      linear-gradient(to bottom, transparent 0%, #000 10%);
+    mask-composite: intersect;
+    opacity: 0;
+    transform: translate3d(0, 3%, 0);
+    transition:
+      opacity 0s var(--d),
+      transform 0s var(--d);
+  }
+  .portrait-equipe img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 12%;
+    transform-origin: 50% 35%;
+  }
+
+  .texte-equipe {
+    position: absolute;
+    z-index: 1;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 6rem;
+  }
+  .numero-equipe {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-family: var(--font-condense);
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: rgb(251 250 244 / 0.72);
+    opacity: 0;
+    transition: opacity 0s var(--d);
+  }
+  .numero-equipe::before {
+    content: "";
+    width: 2.75rem;
+    height: 1px;
+    background: var(--accent-equipe);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0s var(--d);
+  }
+  .nom-equipe {
+    margin-top: 0.9rem;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(2.75rem, 13vw, 3.75rem);
+    line-height: 0.92;
+    color: var(--color-craie);
+  }
+  /* Chaque ligne cache ses lettres jusqu'à leur montée (marge du bas pour
+     la jambe du « J »). */
+  .ligne-equipe {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    padding: 0.04em 0 0.14em;
+    margin-bottom: -0.1em;
+  }
+  .lettre-equipe {
+    display: inline-block;
+    transform: translate3d(0, 115%, 0);
+    transition: transform 0s var(--d);
+  }
+  .role-equipe {
+    margin-top: 0.9rem;
+    max-width: 36ch;
+    text-wrap: balance;
+    font-size: 15px;
+    line-height: 1.5;
+    color: rgb(251 250 244 / 0.8);
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    transition:
+      opacity 0s var(--d),
+      transform 0s var(--d);
+  }
+
+  /* Entrée de la scène affichée. */
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .bandeau-equipe {
+    opacity: 1;
+    transition: opacity 1.2s ease calc(var(--d) + 0.1s);
+  }
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .bandeau-equipe__piste {
+    animation: bandeau-equipe 46s linear infinite;
+  }
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .portrait-equipe {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.9s ease var(--d),
+      transform 1.6s var(--ease-doux) var(--d);
+  }
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .portrait-equipe img {
+    animation: approche-equipe 8s cubic-bezier(0.25, 0.6, 0.3, 1) var(--d) both;
+  }
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .numero-equipe {
+    opacity: 1;
+    transition: opacity 0.6s ease calc(var(--d) + 0.1s);
+  }
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .numero-equipe::before {
+    transform: none;
+    transition: transform 0.9s var(--ease-doux) calc(var(--d) + 0.1s);
+  }
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .lettre-equipe {
+    transform: none;
+    transition: transform 1.15s var(--ease-doux) calc(var(--d) + 0.12s + var(--i) * 28ms);
+  }
+  .defile-equipe:is(:not([data-js]), [data-lance]) .scene-equipe[data-actif] .role-equipe {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 0.8s ease calc(var(--d) + 0.55s),
+      transform 1s var(--ease-doux) calc(var(--d) + 0.55s);
+  }
+  .defile-equipe[data-pause] .bandeau-equipe__piste,
+  .defile-equipe[data-pause] .portrait-equipe img {
+    animation-play-state: paused;
+  }
+
+  /* Double rideau : terracotta, puis la couleur du membre qui arrive. */
+  .rideau-equipe {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
     pointer-events: none;
   }
-  .champ-equipe__photo {
+  .rideau-equipe > span {
+    position: absolute;
+    inset: 0;
+    animation: rideau-equipe 1.15s cubic-bezier(0.76, 0, 0.24, 1) both;
+  }
+  .rideau-equipe > span:first-child {
+    background: var(--color-terracotta);
+  }
+  .rideau-equipe > span:last-child {
+    background: var(--rideau);
+    animation-delay: 70ms;
+  }
+
+  /* Commandes : titre, compteur, précédent / pause / suivant, et rail. */
+  .haut-equipe {
+    position: absolute;
+    z-index: 4;
+    left: 0;
+    right: 0;
+    top: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.25rem 2.5rem;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.38), transparent);
+  }
+  .bouton-equipe {
+    display: inline-grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 9999px;
+    border: 1px solid rgb(251 250 244 / 0.3);
+    background: rgb(0 0 0 / 0.15);
+    color: var(--color-craie);
+    cursor: pointer;
+  }
+  .bouton-equipe:hover {
+    border-color: rgb(251 250 244 / 0.6);
+    background: rgb(251 250 244 / 0.1);
+  }
+  .rail-equipe {
+    position: absolute;
+    z-index: 4;
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 0.75rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+  .rail-equipe button {
     display: block;
     width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 5;
-    object-fit: cover;
-    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 34%);
-    mask-image: linear-gradient(to top, transparent 0%, #000 34%);
+    padding: 0.75rem 0 0.5rem;
+    text-align: left;
+    color: rgb(251 250 244 / 0.6);
+    cursor: pointer;
   }
-  .champ-equipe__texte {
-    position: relative;
+  .rail-equipe button:hover,
+  .rail-equipe button[aria-current] {
+    color: var(--color-craie);
   }
-
-  /* Triptyque : le texte remonte dans le fondu du portrait ; les trois
-     panneaux gardent la même hauteur. */
-  .champ-equipe--haut {
-    flex: 1;
+  .rail-equipe__piste {
+    display: block;
+    height: 2px;
+    overflow: hidden;
+    background: rgb(251 250 244 / 0.22);
   }
-  .champ-equipe--haut .champ-equipe__texte {
-    flex: 1;
-    margin-top: -6%;
-    padding: 0 0.625rem 0.875rem;
+  .rail-equipe__jauge {
+    display: block;
+    height: 100%;
+    background: var(--color-craie);
+    transform-origin: left;
   }
-
-  /* Responsable : même principe en grand sur mobile ; dès 768 px, le nom
-     dans l'aplat à gauche et le portrait à droite, effacé vers la gauche. */
-  .champ-equipe--large .champ-equipe__texte {
-    margin-top: -12%;
-    padding: 0 1.25rem 1.75rem;
-  }
-
-  /* Univers : trois couleurs du portrait, séparées d'un filet clair. */
-  .univers-equipe {
-    display: flex;
-    width: fit-content;
-    gap: 1px;
-    margin-top: 0.75rem;
-    padding: 1px;
-    background: rgb(251 250 244 / 0.32);
-  }
-  .univers-equipe > span {
-    width: 0.625rem;
-    height: 0.625rem;
-  }
-  .univers-equipe--grand {
-    margin-top: 1.5rem;
-  }
-  .univers-equipe--grand > span {
-    width: 1.125rem;
-    height: 1.125rem;
-  }
-
-  @media (min-width: 640px) {
-    .champ-equipe--haut .champ-equipe__texte {
-      padding: 0 1.25rem 1.5rem;
-    }
-    .univers-equipe > span {
-      width: 0.75rem;
-      height: 0.75rem;
-    }
+  .rail-equipe__nom {
+    display: block;
+    margin-top: 0.6rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-condense);
+    font-size: 11px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
   }
 
   @media (min-width: 768px) {
-    .champ-equipe--haut .champ-equipe__texte {
-      padding: 0 1.75rem 2rem;
+    .bandeau-equipe {
+      top: 46%;
+      font-size: clamp(9rem, 24vw, 20rem);
     }
-    .univers-equipe {
-      margin-top: 1.125rem;
+    /* Portrait à droite, sur toute la hauteur, effacé sur les côtés et en bas. */
+    .portrait-equipe {
+      left: auto;
+      right: 2%;
+      top: 4.75rem;
+      bottom: 0;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      max-width: 62%;
+      -webkit-mask-image:
+        linear-gradient(to right, transparent 0%, #000 30%, #000 80%, transparent 100%),
+        linear-gradient(to top, transparent 0%, #000 30%),
+        linear-gradient(to bottom, transparent 0%, #000 8%);
+      -webkit-mask-composite: source-in;
+      mask-image:
+        linear-gradient(to right, transparent 0%, #000 30%, #000 80%, transparent 100%),
+        linear-gradient(to top, transparent 0%, #000 30%),
+        linear-gradient(to bottom, transparent 0%, #000 8%);
+      mask-composite: intersect;
+      transform: translate3d(5%, 0, 0);
     }
-    .univers-equipe > span {
-      width: 0.875rem;
-      height: 0.875rem;
+    .texte-equipe {
+      left: 6%;
+      right: auto;
+      bottom: 8.5rem;
+      max-width: 58%;
     }
-    .univers-equipe--grand {
-      margin-top: 2rem;
+    .numero-equipe {
+      font-size: 13px;
     }
-    .univers-equipe--grand > span {
-      width: 1.375rem;
-      height: 1.375rem;
+    .nom-equipe {
+      margin-top: 1.25rem;
+      font-size: clamp(4.25rem, 7.6vw, 7.75rem);
     }
-
-    .champ-equipe--large {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+    .role-equipe {
+      margin-top: 1.4rem;
+      font-size: 1.125rem;
     }
-    .champ-equipe--large .champ-equipe__photo {
-      grid-column: 2;
-      grid-row: 1;
-      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 36%);
-      mask-image: linear-gradient(to right, transparent 0%, #000 36%);
+    .haut-equipe {
+      padding: 2rem 6% 3rem;
     }
-    /* Le nom déborde un peu sur la partie effacée du portrait. */
-    .champ-equipe--large .champ-equipe__texte {
-      grid-column: 1;
-      grid-row: 1;
-      align-self: end;
-      margin: 0 -14% 0 0;
-      padding: 3rem;
+    .rail-equipe {
+      left: 6%;
+      right: 6%;
+      bottom: 1.75rem;
+      gap: 1.5rem;
+    }
+    .rail-equipe__nom {
+      font-size: 12px;
     }
   }
 
-  @media (min-width: 1024px) {
-    .champ-equipe--large .champ-equipe__texte {
-      padding: 4rem;
+  /* Moins de mouvement : les membres se succèdent sans rideau ni glissement
+     (le défilement reste, avec son bouton pause). */
+  @media (prefers-reduced-motion: reduce) {
+    .defile-equipe {
+      --d: 0s;
+    }
+    .rideau-equipe {
+      display: none;
+    }
+    .defile-equipe *,
+    .defile-equipe *::before {
+      transition-delay: 0s !important;
+      animation: none !important;
+    }
+    .portrait-equipe,
+    .lettre-equipe,
+    .role-equipe,
+    .numero-equipe::before {
+      transform: none !important;
     }
   }
 }
 
+@keyframes bandeau-equipe {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+@keyframes approche-equipe {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1.03);
+  }
+}
+@keyframes rideau-equipe {
+  0% {
+    transform: translate3d(101%, 0, 0);
+  }
+  45%,
+  55% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-101%, 0, 0);
+  }
+}
+
 @media print {
+  .rideau-equipe {
+    display: none;
+  }
   .reveal {
     animation: none !important;
   }
