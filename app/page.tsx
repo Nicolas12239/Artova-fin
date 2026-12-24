@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { ArtworkCard, ArtistCard, ArtistesBientot } from "@/components/Cards";
 import { CONTACT } from "@/components/Header";
+import { EQUIPE, SectionEquipe } from "@/components/Equipe";
 import { VideoExplication } from "@/components/VideoExplication";
 import { after } from "next/server";
 import { CarteActualite } from "@/components/ActualiteCards";
@@ -81,6 +82,12 @@ export default async function Accueil() {
           "art contemporain africain",
         ],
         slogan: "La référence de l'art togolais",
+        member: EQUIPE.map((m) => ({
+          "@type": "Person",
+          name: m.nom,
+          jobTitle: m.role,
+          image: `${site}${m.photo}`,
+        })),
       },
       {
         "@type": "WebSite",
@@ -311,6 +318,8 @@ export default async function Accueil() {
           </Link>
         </div>
       </section>
+
+      <SectionEquipe />
 
       {!utilisateur && (
         <section className="bg-encre py-16 text-craie md:py-24">

@@ -182,6 +182,7 @@ export function Footer() {
             <li><Link className="hover:underline" href="/actualites/agenda">Agenda de l&apos;art à Lomé</Link></li>
             <li><Link className="hover:underline" href="/#comment-ca-marche">Comment ça marche</Link></li>
             <li><Link className="hover:underline" href="/#mouvement">Le mouvement</Link></li>
+            <li><Link className="hover:underline" href="/#equipe">L&apos;équipe</Link></li>
             <li><Link className="hover:underline" href="/inscription">Rejoindre ArTova</Link></li>
             <li><Link className="hover:underline" href="/inscription?profil=artiste">Vous êtes artiste ?</Link></li>
             <li><Link className="hover:underline" href="/connexion">Se connecter</Link></li>
