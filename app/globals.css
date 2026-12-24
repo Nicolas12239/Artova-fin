@@ -156,92 +156,136 @@ html {
     flex: 0 0 auto;
   }
 
-  /* ─── L'équipe : accrochage de galerie (components/Equipe.tsx) ─────────────
-     Mur légèrement plus soutenu que la page, portraits encadrés (baguette
-     sombre, passe-partout), ombre portée vers le bas comme sous un éclairage
-     zénithal, et halo de projecteur au-dessus de chaque cadre. */
-  .mur-equipe {
-    /* Contexte propre : les halos (z-index -1) éclairent le mur sans passer
-       au-dessus des textes ni des cadres. */
+  /* ─── L'équipe : polyptyque d'aplats (components/Equipe.tsx) ───────────────
+     Ni cadre ni carte : chaque portrait se dissout dans un aplat de sa propre
+     couleur, prélevée sur le bord de la photo, là où se fait le fondu. Les
+     quatre aplats, posés bord à bord, se lisent comme un seul tableau. */
+  .champ-equipe {
+    position: relative;
     isolation: isolate;
-    background-color: #e7e3d9;
-    background-image: linear-gradient(to bottom, #ebe8df 0%, #e5e0d5 100%);
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
   }
-
-  /* Halo centré sur le haut du cadre ; « closest-side » le fond à zéro avant
-     chaque bord de sa boîte, sans arête visible. */
-  .spot-equipe {
+  /* Grain de papier sur l'aplat seulement : il passe sous la photo et ne se
+     voit que là où elle s'efface. */
+  .champ-equipe::before {
+    content: "";
     position: absolute;
+    inset: 0;
     z-index: -1;
-    left: 50%;
-    top: -38%;
-    width: 180%;
-    height: 96%;
-    transform: translateX(-50%);
-    background: radial-gradient(closest-side, rgb(255 252 242 / 0.95) 0%, rgb(255 252 242 / 0.6) 45%, rgb(255 252 242 / 0) 100%);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+    background-size: 180px;
+    opacity: 0.09;
     pointer-events: none;
   }
-
-  .cadre-equipe {
+  .champ-equipe__photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    -webkit-mask-image: linear-gradient(to top, transparent 0%, #000 34%);
+    mask-image: linear-gradient(to top, transparent 0%, #000 34%);
+  }
+  .champ-equipe__texte {
     position: relative;
-    padding: 3px;
-    background: linear-gradient(150deg, #34302a 0%, #1b1a17 55%, #0f0e0c 100%);
-    box-shadow:
-      0 1px 1px rgb(27 26 23 / 0.3),
-      0 18px 22px -14px rgb(27 26 23 / 0.55),
-      0 40px 46px -30px rgb(27 26 23 / 0.38);
   }
-  .cadre-equipe--principal {
-    padding: 6px;
+
+  /* Triptyque : le texte remonte dans le fondu du portrait ; les trois
+     panneaux gardent la même hauteur. */
+  .champ-equipe--haut {
+    flex: 1;
   }
+  .champ-equipe--haut .champ-equipe__texte {
+    flex: 1;
+    margin-top: -6%;
+    padding: 0 0.625rem 0.875rem;
+  }
+
+  /* Responsable : même principe en grand sur mobile ; dès 768 px, le nom
+     dans l'aplat à gauche et le portrait à droite, effacé vers la gauche. */
+  .champ-equipe--large .champ-equipe__texte {
+    margin-top: -12%;
+    padding: 0 1.25rem 1.75rem;
+  }
+
+  /* Univers : trois couleurs du portrait, séparées d'un filet clair. */
+  .univers-equipe {
+    display: flex;
+    width: fit-content;
+    gap: 1px;
+    margin-top: 0.75rem;
+    padding: 1px;
+    background: rgb(251 250 244 / 0.32);
+  }
+  .univers-equipe > span {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+  .univers-equipe--grand {
+    margin-top: 1.5rem;
+  }
+  .univers-equipe--grand > span {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
   @media (min-width: 640px) {
-    .cadre-equipe {
-      padding: 6px;
+    .champ-equipe--haut .champ-equipe__texte {
+      padding: 0 1.25rem 1.5rem;
     }
-    .cadre-equipe--principal {
-      padding: 9px;
-    }
-  }
-
-  /* Marge du bas un peu plus large, comme chez l'encadreur : l'œil place
-     le centre optique au-dessus du centre réel. */
-  .passe-partout-equipe {
-    padding: 7% 7% 8.5%;
-    background: var(--color-craie);
-    box-shadow:
-      inset 0 0 0 1px rgb(27 26 23 / 0.05),
-      inset 0 2px 7px rgb(27 26 23 / 0.12);
-  }
-  .cadre-equipe--principal .passe-partout-equipe {
-    padding: 8% 8% 9.75%;
-  }
-  /* Biseau du passe-partout : le liseré clair qui borde la photo. */
-  .passe-partout-equipe img {
-    box-shadow:
-      0 0 0 1px rgb(255 255 255 / 0.9),
-      0 0 0 2px rgb(27 26 23 / 0.14);
-  }
-
-  /* Les projecteurs s'allument une fois, quand le portrait arrive à l'écran
-     (opacité seule ; rien pour qui demande moins de mouvement). */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .spot-equipe {
-        animation: allumage linear both;
-        animation-timeline: view();
-        animation-range: entry 10% cover 40%;
-      }
+    .univers-equipe > span {
+      width: 0.75rem;
+      height: 0.75rem;
     }
   }
 
-}
+  @media (min-width: 768px) {
+    .champ-equipe--haut .champ-equipe__texte {
+      padding: 0 1.75rem 2rem;
+    }
+    .univers-equipe {
+      margin-top: 1.125rem;
+    }
+    .univers-equipe > span {
+      width: 0.875rem;
+      height: 0.875rem;
+    }
+    .univers-equipe--grand {
+      margin-top: 2rem;
+    }
+    .univers-equipe--grand > span {
+      width: 1.375rem;
+      height: 1.375rem;
+    }
 
-@keyframes allumage {
-  from {
-    opacity: 0;
+    .champ-equipe--large {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
+    }
+    .champ-equipe--large .champ-equipe__photo {
+      grid-column: 2;
+      grid-row: 1;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 36%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 36%);
+    }
+    /* Le nom déborde un peu sur la partie effacée du portrait. */
+    .champ-equipe--large .champ-equipe__texte {
+      grid-column: 1;
+      grid-row: 1;
+      align-self: end;
+      margin: 0 -14% 0 0;
+      padding: 3rem;
+    }
   }
-  to {
-    opacity: 1;
+
+  @media (min-width: 1024px) {
+    .champ-equipe--large .champ-equipe__texte {
+      padding: 4rem;
+    }
   }
 }
 

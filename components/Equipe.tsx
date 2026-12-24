@@ -1,7 +1,9 @@
-// L'équipe ArTova, sur l'accueil, présentée comme un accrochage de galerie :
-// portraits encadrés (baguette, passe-partout) sur un mur éclairé, et cartels
-// comme ceux des œuvres. Le responsable en haut, les trois autres membres sur
-// une ligne en dessous. Styles du mur et des cadres : app/globals.css (.mur-equipe).
+// L'équipe ArTova, sur l'accueil, en polyptyque : chaque portrait se fond dans
+// un aplat de sa propre couleur (prélevée sur le bord de la photo, là où se fait
+// le fondu), le responsable sur un grand panneau, les trois autres en triptyque
+// juste en dessous. Comme les artistes de la plateforme (couleur principale,
+// accent, fond), chacun a son univers : trois couleurs tirées de son portrait.
+// Styles des aplats et des fondus : app/globals.css (.champ-equipe).
 // Portraits dans public/equipe (format 4:5, réduits en WebP).
 
 export type MembreEquipe = {
@@ -10,6 +12,10 @@ export type MembreEquipe = {
   photo: string;
   largeur: number;
   hauteur: number;
+  // Aplat : couleurs du bord de la photo, du haut vers le bas.
+  champ: [string, string, string];
+  // Univers : fond du portrait, vêtement, détail.
+  univers: [string, string, string];
 };
 
 export const RESPONSABLE: MembreEquipe = {
@@ -18,6 +24,8 @@ export const RESPONSABLE: MembreEquipe = {
   photo: "/equipe/nicolas-nji-moluh.webp",
   largeur: 960,
   hauteur: 1200,
+  champ: ["#0b0c17", "#0e0e1a", "#141530"],
+  univers: ["#101130", "#6b6097", "#f8efec"],
 };
 
 export const MEMBRES: MembreEquipe[] = [
@@ -27,6 +35,8 @@ export const MEMBRES: MembreEquipe[] = [
     photo: "/equipe/charles-agboli.webp",
     largeur: 720,
     hauteur: 900,
+    champ: ["#160a07", "#1c0d09", "#150805"],
+    univers: ["#301a15", "#8c7072", "#272535"],
   },
   {
     nom: "Joseph DICK",
@@ -34,6 +44,8 @@ export const MEMBRES: MembreEquipe[] = [
     photo: "/equipe/joseph-dick.webp",
     largeur: 720,
     hauteur: 900,
+    champ: ["#151515", "#1a1a1a", "#161616"],
+    univers: ["#333132", "#beb4bd", "#636a94"],
   },
   {
     nom: "Christian EZIKPE",
@@ -41,107 +53,114 @@ export const MEMBRES: MembreEquipe[] = [
     photo: "/equipe/christian-ezikpe.webp",
     largeur: 720,
     hauteur: 900,
+    champ: ["#4b3525", "#3a2a1d", "#271b13"],
+    univers: ["#6d4e39", "#281f29", "#e4be98"],
   },
 ];
 
 export const EQUIPE: MembreEquipe[] = [RESPONSABLE, ...MEMBRES];
 
-const CREDIT = "Portrait : Eveadah Studios";
+// « NJI-MOLUH » ne se coupe pas au tiret.
+const insecable = (texte: string) => texte.replaceAll("-", "\u2011");
 
-// Portrait encadré, avec le halo du projecteur qui l'éclaire sur le mur.
-function Cadre({ membre, principal = false }: { membre: MembreEquipe; principal?: boolean }) {
+function texteAlt(m: MembreEquipe) {
+  return `${m.nom}, ${m.role.charAt(0).toLowerCase()}${m.role.slice(1)}`;
+}
+
+function Univers({ membre, grand = false }: { membre: MembreEquipe; grand?: boolean }) {
   return (
-    <div className="relative">
-      <div aria-hidden="true" className="spot-equipe" />
-      <div className={`cadre-equipe ${principal ? "cadre-equipe--principal" : ""}`}>
-        <div className="passe-partout-equipe">
-          <img
-            src={membre.photo}
-            alt={`${membre.nom}, ${membre.role.charAt(0).toLowerCase()}${membre.role.slice(1)}`}
-            width={membre.largeur}
-            height={membre.hauteur}
-            loading="lazy"
-            decoding="async"
-            className="block aspect-[4/5] w-full object-cover"
-          />
-        </div>
-      </div>
-    </div>
+    <span aria-hidden="true" className={`univers-equipe ${grand ? "univers-equipe--grand" : ""}`}>
+      {membre.univers.map((c) => (
+        <span key={c} style={{ backgroundColor: c }} />
+      ))}
+    </span>
   );
 }
 
-// Cartel : ce qu'on lit à côté d'une œuvre (ici le nom, la fonction, le crédit).
-function Cartel({ membre, principal = false }: { membre: MembreEquipe; principal?: boolean }) {
+function PanneauResponsable({ membre }: { membre: MembreEquipe }) {
+  const [haut, milieu, bas] = membre.champ;
+  const [prenom, ...nom] = membre.nom.split(" ");
   return (
-    <div>
-      <p
-        className={
-          principal
-            ? "font-display text-[1.7rem] leading-[1.1] text-encre md:text-[2rem]"
-            : "font-display text-[1rem] leading-[1.15] text-encre sm:text-[1.35rem] md:text-[1.55rem]"
-        }
-      >
-        {membre.nom.replaceAll("-", "\u2011")}
-      </p>
-      <p
-        className={
-          principal
-            ? "mt-2 text-[15px] leading-snug text-encre/80"
-            : "mt-1 text-[11.5px] leading-snug text-encre/80 sm:mt-1.5 sm:text-[13.5px]"
-        }
-      >
-        {membre.role}
-      </p>
-      <p
-        className={
-          principal
-            ? "mt-3 text-[12px] italic text-encre/65"
-            : "mt-2 hidden text-[11.5px] italic text-encre/65 sm:block"
-        }
-      >
-        {CREDIT}
-      </p>
-    </div>
+    <figure
+      className="champ-equipe champ-equipe--large"
+      style={{ backgroundImage: `linear-gradient(to bottom, ${haut}, ${milieu} 50%, ${bas})` }}
+    >
+      <img
+        src={membre.photo}
+        alt={texteAlt(membre)}
+        width={membre.largeur}
+        height={membre.hauteur}
+        loading="lazy"
+        decoding="async"
+        className="champ-equipe__photo"
+      />
+      <figcaption className="champ-equipe__texte">
+        <p className="text-[13px] leading-snug text-craie/75 md:text-[15px]">{membre.role}</p>
+        <p className="mt-3 font-display text-[3.1rem] leading-[0.92] text-craie sm:text-[4rem] md:mt-4 md:text-[4.4rem] lg:text-[5.4rem]">
+          {prenom}
+          <br />
+          {insecable(nom.join(" "))}
+        </p>
+        <Univers membre={membre} grand />
+      </figcaption>
+    </figure>
+  );
+}
+
+function PanneauMembre({ membre }: { membre: MembreEquipe }) {
+  const [prenom, ...nom] = membre.nom.split(" ");
+  return (
+    <figure className="champ-equipe champ-equipe--haut" style={{ backgroundColor: membre.champ[2] }}>
+      <img
+        src={membre.photo}
+        alt={texteAlt(membre)}
+        width={membre.largeur}
+        height={membre.hauteur}
+        loading="lazy"
+        decoding="async"
+        className="champ-equipe__photo"
+      />
+      <figcaption className="champ-equipe__texte">
+        {/* Prénom puis nom, sur deux lignes dans les trois panneaux : les rôles
+            s'alignent quelle que soit la largeur. */}
+        <p className="font-display text-[1rem] leading-[1.05] text-craie sm:text-[1.5rem] md:text-[1.9rem] lg:text-[2.1rem]">
+          {prenom}
+          <br />
+          {insecable(nom.join(" "))}
+        </p>
+        <p className="mt-1 text-[11px] leading-snug text-craie/75 sm:mt-2 sm:text-[13px] md:text-[14px]">
+          {membre.role}
+        </p>
+        <Univers membre={membre} />
+      </figcaption>
+    </figure>
   );
 }
 
 export function SectionEquipe() {
   return (
-    <section id="equipe" aria-labelledby="titre-equipe" className="mur-equipe scroll-mt-20 overflow-x-clip border-y border-fil">
+    <section id="equipe" aria-labelledby="titre-equipe" className="scroll-mt-20 border-t border-fil bg-creme">
       <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 md:px-8 md:pb-28 md:pt-24">
-        <header className="max-w-xl">
+        <header className="grid gap-5 md:grid-cols-[1.1fr_1fr] md:items-end md:gap-16">
           <h2 id="titre-equipe" className="font-display text-[2.6rem] leading-[1.02] text-encre sm:text-5xl md:text-[4.25rem]">
             Les visages d&apos;ArTova
           </h2>
-          <p className="mt-5 max-w-md text-[15px] leading-relaxed text-encre/75">
-            Quatre personnes font vivre ArTova au quotidien : la plateforme, sa communication et son image, au
-            service des artistes du Togo.
+          <p className="max-w-md text-[15px] leading-relaxed text-encre/75 md:justify-self-end md:pb-2">
+            Quatre personnes font vivre ArTova au quotidien. Comme nos artistes, chacun a son univers : trois
+            couleurs tirées de son portrait.
           </p>
         </header>
 
-        <figure className="relative mx-auto mt-14 w-[64%] max-w-[360px] md:mt-12">
-          <Cadre membre={RESPONSABLE} principal />
-          <figcaption className="mt-6 md:absolute md:bottom-[12%] md:left-full md:mt-0 md:w-72 md:pl-12 lg:pl-14">
-            <Cartel membre={RESPONSABLE} principal />
-          </figcaption>
-        </figure>
-
-        <ul className="mx-auto mt-16 grid max-w-4xl grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-10 md:mt-24 md:gap-x-16 lg:gap-x-20">
-          {MEMBRES.map((m) => (
-            <li key={m.nom}>
-              <figure>
-                <Cadre membre={m} />
-                <figcaption className="mt-4 sm:mt-6">
-                  <Cartel membre={m} />
-                </figcaption>
-              </figure>
-            </li>
-          ))}
-        </ul>
-
-        <p className="mt-10 text-center text-[11.5px] italic text-encre/65 sm:hidden">
-          Portraits : Eveadah Studios
-        </p>
+        <div className="mt-12 grid gap-1 md:mt-16">
+          <PanneauResponsable membre={RESPONSABLE} />
+          <ul className="grid grid-cols-3 gap-1">
+            {MEMBRES.map((m) => (
+              <li key={m.nom} className="flex">
+                <PanneauMembre membre={m} />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );
